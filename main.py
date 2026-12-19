@@ -142,25 +142,33 @@ async def get_graph(request: BaseRequest):
     result = await run_query(query, {"user_id": request.user_id, "project_id": request.project_id, "graph_id": request.graph_id})
 
     nodes = []
+    seen_node_ids = set()
     edges = []
+    seen_edge_ids = set()
     for record in result:
         if record["n"]:
             node = record["n"]
-            nodes.append({
-                "id": str(node['id']),
-                "labels": node['labels'],
-                "properties": node['properties']
-            })
+            node_id = str(node["id"])
+            if node_id not in seen_node_ids:
+                seen_node_ids.add(node_id)
+                nodes.append({
+                    "id": node_id,
+                    "labels": node["labels"],
+                    "properties": node["properties"]
+                })
         r = record["r"]
 
         if r is not None:
             edge_id = str(r.element_id)
-            if edge_id not in {e["id"] for e in edges}:  # Prevent duplicate edges
+            if edge_id not in seen_edge_ids:
+                seen_edge_ids.add(edge_id)
                 edges.append({
                     "id": edge_id,
-                    "source": str(r.nodes[0].id),
-                    "target": str(r.nodes[1].id),
-                    "label": r.type
+                    "source": str(r.nodes[0].element_id),
+                    "target": str(r.nodes[1].element_id),
+                    "label": r.type,
+                    "rel_type": r.type,
+                    "properties": dict(r),
                 })
     
     return {"nodes": nodes, "edges": edges}
@@ -179,7 +187,16 @@ async def add_relationship(request: RelationshipCreateRequest):
 
     if not result:
         raise HTTPException(status_code=500, detail="Failed to create relationship")
-    return {"message": "Relationship created successfully", "relationship": result[0]["relationships"]}
+    relationships = [
+        {
+            "id": str(rel.element_id),
+            "type": rel.type,
+            "source": str(rel.nodes[0].element_id),
+            "target": str(rel.nodes[1].element_id),
+        }
+        for rel in result[0]["relationships"]
+    ]
+    return {"message": "Relationship created successfully", "relationship": relationships}
 
 # Route to edit nodes
 @app.put("/edit-nodes")

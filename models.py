@@ -3,9 +3,9 @@ from uuid import UUID
 from typing import List, Any
 
 class BaseRequest(BaseModel):
-    user_id: UUID
-    project_id: UUID
-    graph_id: UUID
+    user_id: str
+    project_id: str
+    graph_id: str
 
 class NodePayload(BaseModel):
     labels: list[str]
@@ -16,8 +16,8 @@ class NodeCreateRequest(BaseRequest):
     nodes: List[NodePayload]
 
 class NodePair(BaseModel):
-    from_id: UUID
-    to_id: UUID
+    from_node: str
+    to_node: str
 
 class RelationshipCreateRequest(BaseRequest):
     pairs: List[NodePair]
