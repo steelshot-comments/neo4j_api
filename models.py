@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from uuid import UUID
-from typing import List, Any
+from typing import List, Any, Optional
 
 class BaseRequest(BaseModel):
     user_id: str
@@ -24,8 +24,21 @@ class RelationshipCreateRequest(BaseRequest):
     relationship: str
 
 class NodeUpdateRequest(BaseRequest):
-    id: UUID
-    updates: dict
+    id: str
+    updates: dict[str, Any]
 
 class NodeDeleteRequest(BaseRequest):
     ids: List[str]
+
+class NodeCloneRequest(BaseRequest):
+    ids: List[str]
+    target_graph_id: Optional[str] = None
+
+class NodeMoveRequest(BaseRequest):
+    ids: List[str]
+    target_graph_id: str
+
+class GraphCreateRequest(BaseModel):
+    user_id: str
+    project_id: str
+    name: str
